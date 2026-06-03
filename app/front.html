@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Mask Industries - Chess Vision AI</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding:30px;
+
+    background:
+    radial-gradient(circle at top,
+    #1b2233,
+    #0b0e14 70%);
+
+    color:white;
+}
+
+.container{
+    width:100%;
+    max-width:700px;
+
+    background:rgba(255,255,255,.05);
+
+    backdrop-filter:blur(20px);
+
+    border:1px solid rgba(255,255,255,.08);
+
+    border-radius:24px;
+
+    padding:35px;
+
+    box-shadow:
+    0 10px 40px rgba(0,0,0,.4);
+}
+
+.logo{
+    text-align:center;
+    margin-bottom:30px;
+}
+
+.logo h1{
+    color:#d4af37;
+    font-size:2.2rem;
+}
+
+.logo p{
+    color:#aaa;
+}
+
+.upload-box{
+
+    display:block;
+
+    border:2px dashed rgba(212,175,55,.5);
+
+    border-radius:18px;
+
+    padding:40px;
+
+    text-align:center;
+
+    cursor:pointer;
+
+    transition:.3s;
+}
+
+.upload-box:hover{
+    border-color:#d4af37;
+}
+
+.upload-box h2{
+    margin-bottom:10px;
+}
+
+.upload-box p{
+    color:#aaa;
+}
+
+input[type=file]{
+    display:none;
+}
+
+.preview{
+
+    width:100%;
+
+    margin-top:20px;
+
+    border-radius:15px;
+
+    display:none;
+
+    border:1px solid rgba(255,255,255,.1);
+}
+
+.side-selector{
+
+    margin-top:20px;
+
+    background:#111722;
+
+    padding:15px;
+
+    border-radius:12px;
+
+    text-align:center;
+}
+
+.side-selector p{
+
+    color:#d4af37;
+
+    margin-bottom:10px;
+
+    font-weight:600;
+}
+
+.side-selector label{
+
+    margin:0 15px;
+
+    cursor:pointer;
+}
+
+button{
+
+    width:100%;
+
+    border:none;
+
+    cursor:pointer;
+
+    border-radius:12px;
+
+    padding:16px;
+
+    margin-top:20px;
+
+    font-size:16px;
+
+    font-weight:700;
+}
+
+.generate-btn{
+
+    background:
+    linear-gradient(
+        135deg,
+        #d4af37,
+        #ffd700
+    );
+
+    color:black;
+}
+
+.copy-btn{
+
+    background:#1b2435;
+
+    color:white;
+}
+
+.loading{
+
+    margin-top:15px;
+
+    text-align:center;
+
+    color:#d4af37;
+
+    display:none;
+}
+
+.result{
+
+    margin-top:25px;
+}
+
+.result h3{
+
+    color:#d4af37;
+
+    margin-bottom:10px;
+}
+
+.fen-box{
+
+    background:#111722;
+
+    padding:18px;
+
+    border-radius:12px;
+
+    color:#90caf9;
+
+    word-break:break-all;
+
+    min-height:60px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="logo">
+        <h1>♛Mask Industries♞</h1>
+        <p>Chess Vision AI</p>
+    </div>
+
+    <label class="upload-box">
+
+        <input
+            type="file"
+            id="imageInput"
+            accept="image/*"
+        >
+
+        <h2>Upload Chess Image</h2>
+
+        <p>Select a board image to generate FEN</p>
+
+    </label>
+
+    <img
+        id="preview"
+        class="preview"
+    >
+
+    <div class="side-selector">
+
+        <p>Board Perspective</p>
+
+        <label>
+            <input
+                type="radio"
+                name="side"
+                value="white"
+                checked
+            >
+            ♜ White Side
+        </label>
+
+        <label>
+            <input
+                type="radio"
+                name="side"
+                value="black"
+            >
+             ♖ Black Side
+        </label>
+
+    </div>
+
+    <button
+        class="generate-btn"
+        id="generateBtn"
+    >
+        Generate FEN
+    </button>
+
+    <div
+        id="loading"
+        class="loading"
+    >
+        Analyzing Position...
+    </div>
+
+    <div class="result">
+
+        <h3>FEN Result</h3>
+
+        <div
+            id="fen"
+            class="fen-box"
+        >
+            Waiting for analysis...
+        </div>
+
+        <button
+            class="copy-btn"
+            id="copyBtn"
+        >
+            Copy FEN
+        </button>
+
+    </div>
+
+</div>
+
+<script>
+
+const imageInput = document.getElementById("imageInput");
+const preview = document.getElementById("preview");
+const generateBtn = document.getElementById("generateBtn");
+const fenBox = document.getElementById("fen");
+const loading = document.getElementById("loading");
+
+let selectedFile = null;
+
+/* Preview Image */
+
+imageInput.addEventListener("change", (e)=>{
+
+    selectedFile = e.target.files[0];
+
+    if(!selectedFile) return;
+
+    preview.src = URL.createObjectURL(selectedFile);
+
+    preview.style.display = "block";
+});
+
+/* Generate FEN */
+
+generateBtn.addEventListener("click", async ()=>{
+
+    if(!selectedFile){
+
+        alert("Please select an image first.");
+        return;
+    }
+
+    loading.style.display = "block";
+
+    fenBox.textContent = "Processing...";
+
+    try{
+
+        const side =
+        document.querySelector(
+            'input[name="side"]:checked'
+        ).value;
+
+        const playingAsBlack =
+        side === "black";
+
+        const formData =
+        new FormData();
+
+        formData.append(
+            "image",
+            selectedFile
+        );
+
+        formData.append(
+            "playing_as_black",
+            playingAsBlack
+        );
+
+        const response =
+        await fetch(
+            "http://127.0.0.1:8000/chess/detect",
+            {
+                method:"POST",
+                body:formData
+            }
+        );
+
+        const data =
+        await response.json();
+
+        console.log(data);
+
+        if(data.fen){
+
+            fenBox.textContent =
+            data.fen;
+
+        }else{
+
+            fenBox.textContent =
+            JSON.stringify(
+                data,
+                null,
+                2
+            );
+        }
+
+    }
+    catch(error){
+
+        console.error(error);
+
+        fenBox.textContent =
+        "Connection Error";
+    }
+
+    loading.style.display = "none";
+});
+
+/* Copy FEN */
+
+document
+.getElementById("copyBtn")
+.addEventListener("click", ()=>{
+
+    navigator.clipboard.writeText(
+        fenBox.textContent
+    );
+
+    alert("FEN Copied");
+});
+
+</script>
+
+</body>
+</html>
